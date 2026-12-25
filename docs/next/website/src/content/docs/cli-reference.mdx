@@ -379,6 +379,13 @@ herdr terminal title clear
 ```
 
 Detach from direct attach with `ctrl+b q`. Send literal `ctrl+b` with `ctrl+b ctrl+b`.
+
+When an application sends an OSC 52 clipboard write, Herdr routes it only to
+the terminal's current direct attach owner. If the terminal is not directly
+attached, the foreground TUI receives it instead. Herdr drops the write if
+the source pane has closed or delivery to the chosen client fails. The outer
+terminal decides whether to allow clipboard access.
+
 `terminal session control` opens a writable live terminal stream for a pane,
 terminal, or agent target. It prints the same newline-delimited
 `terminal.frame` and `terminal.closed` records as observe mode. It reads

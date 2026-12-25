@@ -331,11 +331,19 @@ impl HeadlessServer {
                 }
                 false
             }
-            AppEvent::ClipboardWrite { content } => {
-                // Clipboard writes are client-local side effects. Forward them only to
-                // the foreground client instead of broadcasting to every attached client.
-                let data = base64::engine::general_purpose::STANDARD.encode(content.as_slice());
-                self.send_to_foreground_client(ServerMessage::Clipboard { data });
+            AppEvent::ClipboardWrite { pane_id, content } => {
+                let Some((_, pane)) = self.app.find_pane(*pane_id) else {
+                    return false;
+                };
+                let attach_owner = self
+                    .terminal_attach_owners
+                    .get(&pane.attached_terminal_id.to_string())
+                    .copied();
+                // A failed direct send must not expose the payload to another client.
+                if let Some(client_id) = attach_owner.or(self.foreground_client_id) {
+                    let data = base64::engine::general_purpose::STANDARD.encode(content.as_slice());
+                    self.send_to_client(client_id, ServerMessage::Clipboard { data });
+                }
                 false
             }
             AppEvent::StateChanged { pane_id, agent, .. } => {
@@ -713,7 +721,7 @@ impl HeadlessServer {
     ///
     /// The server has no host terminal or audio subsystem, so we:
     /// - Forward `ClipboardWrite` as `ServerMessage::Clipboard` to the
-    ///   foreground client only.
+    ///   emitting pane's direct attach owner, or the foreground client if unattached.
     /// - Detect when a sound would be played and forward as
     ///   `ServerMessage::Notify { kind: Sound }` to the foreground client.
     /// - Detect when a toast is set on AppState and forward as

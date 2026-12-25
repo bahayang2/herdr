@@ -7178,9 +7178,17 @@ fn terminal_bell_targets_foreground_client_only() {
     );
 }
 
+fn clipboard_source(server: &mut HeadlessServer) -> crate::layout::PaneId {
+    let workspace = crate::workspace::Workspace::test_new("clipboard");
+    let pane_id = workspace.tabs[0].root_pane;
+    server.app.state.workspaces.push(workspace);
+    pane_id
+}
+
 #[test]
 fn clipboard_write_targets_foreground_client_only() {
     let mut server = test_headless_server();
+    let pane_id = clipboard_source(&mut server);
     let (background_tx, background_control_rx, _background_rx) = test_client_writer();
     let (foreground_tx, foreground_control_rx, _foreground_rx) = test_client_writer();
 
@@ -7208,6 +7216,7 @@ fn clipboard_write_targets_foreground_client_only() {
     server.sync_foreground_client_state();
 
     let changed = server.handle_internal_event_with_forwarding(AppEvent::ClipboardWrite {
+        pane_id,
         content: b"test".to_vec(),
     });
 
@@ -7231,9 +7240,11 @@ fn clipboard_write_targets_foreground_client_only() {
 #[test]
 fn clipboard_write_without_foreground_client_does_not_change_visual_state() {
     let mut server = test_headless_server();
+    let pane_id = clipboard_source(&mut server);
     server.foreground_client_id = None;
 
     let changed = server.handle_internal_event_with_forwarding(AppEvent::ClipboardWrite {
+        pane_id,
         content: b"test".to_vec(),
     });
 
@@ -7243,6 +7254,7 @@ fn clipboard_write_without_foreground_client_does_not_change_visual_state() {
 #[test]
 fn clipboard_write_failed_foreground_send_removes_client_without_visual_change() {
     let mut server = test_headless_server();
+    let pane_id = clipboard_source(&mut server);
     let (foreground_tx, foreground_control_rx, _foreground_rx) = test_client_writer();
     drop(foreground_control_rx);
     foreground_tx.test_close();
@@ -7260,6 +7272,7 @@ fn clipboard_write_failed_foreground_send_removes_client_without_visual_change()
     server.foreground_client_id = Some(1);
 
     let changed = server.handle_internal_event_with_forwarding(AppEvent::ClipboardWrite {
+        pane_id,
         content: b"test".to_vec(),
     });
 
