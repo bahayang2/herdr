@@ -738,10 +738,18 @@ fn sigwinch_refreshes_host_palette_without_resizing() {
     let master = client._master.as_ref().expect("client PTY");
     let output = spawn_pty_drain(master.try_clone_reader().unwrap());
     let mut writer = master.take_writer().unwrap();
-    let queries = "\x1b]10;?\x1b\\\x1b]11;?\x1b\\";
+    let defaults = "\x1b]10;?\x1b\\\x1b]11;?\x1b\\";
+    // WSL deliberately omits OSC 4. Wait for the next CSI so a partial PTY
+    // read cannot make a full palette query look like a defaults-only query.
+    let palette_after = |watermark: usize| {
+        let captured = read_output(&output);
+        let (_, rest) = captured[watermark..].split_once(defaults)?;
+        let (palette, _) = rest.split_once("\x1b[")?;
+        Some(palette.to_owned())
+    };
     assert!(
         wait_until(Duration::from_secs(5), Duration::from_millis(25), || {
-            read_output(&output).contains(queries)
+            palette_after(0).is_some()
         }),
         "client should query the initial palette: {:?}",
         read_output(&output)
@@ -751,8 +759,14 @@ fn sigwinch_refreshes_host_palette_without_resizing() {
     // is sent: this models a terminal whose colors are changed directly by OSC.
     let mut light =
         String::from("\x1b]10;rgb:0000/0000/0000\x1b\\\x1b]11;rgb:ffff/ffff/ffff\x1b\\");
-    for index in 0..=u8::MAX {
-        light.push_str(&format!("\x1b]4;{index};rgb:ffff/ffff/ffff\x1b\\"));
+    let palette = palette_after(0).expect("complete startup query");
+    if !palette.is_empty() {
+        let mut expected = String::new();
+        for index in 0..=u8::MAX {
+            expected.push_str(&format!("\x1b]4;{index};?\x1b\\"));
+            light.push_str(&format!("\x1b]4;{index};rgb:ffff/ffff/ffff\x1b\\"));
+        }
+        assert_eq!(palette, expected);
     }
     writer.write_all(light.as_bytes()).unwrap();
     writer.flush().unwrap();
@@ -767,12 +781,11 @@ fn sigwinch_refreshes_host_palette_without_resizing() {
         );
         assert!(
             wait_until(Duration::from_secs(5), Duration::from_millis(25), || {
-                let captured = read_output(&output);
-                let refreshed = &captured[watermark..];
-                refreshed.contains(queries) && refreshed.contains("\x1b]4;15;?\x1b\\")
+                palette_after(watermark).is_some()
             }),
-            "SIGWINCH should query default colors and the ANSI palette without changing PTY size"
+            "SIGWINCH should refresh the host colors without changing PTY size"
         );
+        assert_eq!(palette_after(watermark).as_ref(), Some(&palette));
         writer
             .write_all(b"\x1b]10;rgb:eeee/eeee/eeee\x1b\\\x1b]11;rgb:1111/2222/3333\x1b\\")
             .unwrap();
