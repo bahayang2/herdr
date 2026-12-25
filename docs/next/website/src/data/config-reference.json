@@ -626,6 +626,12 @@
           "description": "Focus the next agent shown in the agent panel. Unset by default."
         },
         {
+          "key": "keys.next_attention_agent",
+          "type": "keybinding",
+          "default": "unset",
+          "description": "Focus the next agent needing attention: blocked agents first, then done agents. Unset by default."
+        },
+        {
           "key": "keys.focus_agent",
           "type": "keybinding",
           "default": "unset",
@@ -916,6 +922,17 @@
           "type": "boolean",
           "default": "true",
           "description": "Automatically copy text selected by mouse drag or double-click. When disabled, Ctrl+C or a host-forwarded Cmd+C copies and clears the retained selection."
+        },
+        {
+          "key": "ui.selection_modifier",
+          "type": "enum",
+          "default": "shift",
+          "description": "Modifier reserved for left-button text selection in mouse-reporting apps. Off disables this override.",
+          "values": [
+            "shift",
+            "alt",
+            "off"
+          ]
         },
         {
           "key": "ui.host_cursor",

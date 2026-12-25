@@ -161,6 +161,7 @@ const DEFAULT_CONFIG: &str = r##"# herdr configuration
 # next_workspace = ""     # optional, unset by default
 # previous_agent = ""     # optional, unset by default
 # next_agent = ""         # optional, unset by default
+# next_attention_agent = "" # optional, unset by default; blocked agents first, then done
 # focus_agent = ""        # optional indexed binding, e.g. "prefix+alt+1..9"
 # remote_image_paste = "ctrl+v" # only active in herdr --remote; empty disables raw-key image paste
 # new_tab = "prefix+c"
@@ -263,6 +264,10 @@ const DEFAULT_CONFIG: &str = r##"# herdr configuration
 # Set false to retain drag or double-click word selection until Ctrl+C,
 # or Cmd+C when the host forwards it, copies and clears it.
 # copy_on_select = true
+
+# Reserve a left-button gesture for selection even when the app handles mouse input.
+# "shift" (default), "alt", or "off" to leave modified clicks to the app.
+# selection_modifier = "shift"
 
 # Host cursor policy: "auto", "native", or "drawn".
 # "auto" draws Herdr's own cursor on native Windows builds and WSL to avoid ConPTY cursor flicker, and uses the native terminal cursor elsewhere.

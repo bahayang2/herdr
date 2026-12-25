@@ -2232,7 +2232,7 @@ impl ClientShellState {
                     .cloned();
                 if let Some(hit) = pane_hit {
                     if hit.mouse_reporting
-                        && mouse.modifiers != crossterm::event::KeyModifiers::SHIFT
+                        && Some(mouse.modifiers) != self.config.selection_modifier
                         && super::contains(hit.inner_rect, point)
                     {
                         self.push_pane_mouse_event(&hit, mouse, mouse.modifiers, outcome);

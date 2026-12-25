@@ -103,6 +103,17 @@ Every binding is configurable, including the prefix itself:
 prefix = "ctrl+a"
 ```
 
+### Jump to an agent waiting for you
+
+`next_attention_agent` has no default binding. For example:
+
+```toml
+[keys]
+next_attention_agent = ["prefix+a", "alt+a"]
+```
+
+The shortcut cycles through blocked agents first, then done agents, across connected machines. Within each group the longest wait observed by this client comes first. The shortcut ignores panel sorting and view filters. If the only waiting agent is already focused, focus stays there.
+
 ## Going prefix-free
 
 You can bind Herdr actions to direct chords that need no prefix at all. The hard part is knowing which chords are safe, because terminals, shells, and desktop environments already own most of the keyboard.
