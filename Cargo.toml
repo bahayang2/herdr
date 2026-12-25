@@ -1,7 +1,7 @@
 [package]
 name = "herdr"
 # <upstream version>+baha.<revision>; restart at 1 for each new upstream base.
-version = "0.9.5+baha.2"
+version = "0.9.5+baha.3"
 edition = "2021"
 build = "build.rs"
 description = "terminal workspace manager for AI coding agents"

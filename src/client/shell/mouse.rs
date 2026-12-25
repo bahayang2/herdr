@@ -1,8 +1,17 @@
 use super::*;
-use crossterm::event::{MouseButton, MouseEvent, MouseEventKind};
+use crossterm::event::{KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
 
 const SELECTION_AUTOSCROLL_INTERVAL: std::time::Duration = std::time::Duration::from_millis(30);
 const SELECTION_REPAINT_INTERVAL: std::time::Duration = std::time::Duration::from_millis(16);
+
+pub(super) fn selection_pressed(
+    configured: Option<KeyModifiers>,
+    reported: KeyModifiers,
+    left_alt_pressed: impl FnOnce() -> bool,
+) -> bool {
+    Some(reported) == configured
+        || (configured == Some(KeyModifiers::ALT) && reported.is_empty() && left_alt_pressed())
+}
 
 impl ClientShellState {
     fn set_sidebar_width_from_column(&mut self, column: u16, outcome: &mut ClientShellInput) {
@@ -2232,8 +2241,13 @@ impl ClientShellState {
                     .cloned();
                 if let Some(hit) = pane_hit {
                     if hit.mouse_reporting
-                        && Some(mouse.modifiers) != self.config.selection_modifier
                         && super::contains(hit.inner_rect, point)
+                        // Some Windows terminals omit Alt from mouse reports.
+                        && !selection_pressed(
+                            self.config.selection_modifier,
+                            mouse.modifiers,
+                            crate::platform::left_alt_pressed,
+                        )
                     {
                         self.push_pane_mouse_event(&hit, mouse, mouse.modifiers, outcome);
                         self.pane_mouse_gesture = Some(ClientPaneMouseGesture {

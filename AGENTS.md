@@ -23,6 +23,17 @@ These instructions are layered.
   not a verified maintainer, the work is happening in a fork, or the account
   cannot be determined.
 
+## Local fork builds (bahayang2/herdr)
+
+- For every new code revision, automatically increment the `+baha.N` suffix
+  once before building or committing. Update the `herdr` package in both
+  `Cargo.toml` and `Cargo.lock`. Start at `+baha.1` for a new upstream base.
+  Rebuilds and all platforms share the same revision. Verify with `herdr --version`.
+- Reuse the same build directory on every build (`CARGO_TARGET_DIR` is
+  `~/.cache/herdr-shift-target` on this WSL host). Replace the previous output
+  for each target and profile at its fixed path. Do not create per-version
+  output directories or keep backups of old binaries when installing locally.
+
 ## Universal Project Rules
 
 ### Principles

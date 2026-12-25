@@ -590,6 +590,11 @@ mod windows;
 pub use windows::*;
 
 #[cfg(not(windows))]
+pub(crate) fn left_alt_pressed() -> bool {
+    false
+}
+
+#[cfg(not(windows))]
 pub(crate) use process_cwd as pane_process_cwd;
 
 #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
