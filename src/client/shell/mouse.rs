@@ -2231,7 +2231,10 @@ impl ClientShellState {
                     .find(|hit| super::contains(hit.rect, point))
                     .cloned();
                 if let Some(hit) = pane_hit {
-                    if hit.mouse_reporting && super::contains(hit.inner_rect, point) {
+                    if hit.mouse_reporting
+                        && mouse.modifiers != crossterm::event::KeyModifiers::SHIFT
+                        && super::contains(hit.inner_rect, point)
+                    {
                         self.push_pane_mouse_event(&hit, mouse, mouse.modifiers, outcome);
                         self.pane_mouse_gesture = Some(ClientPaneMouseGesture {
                             last_position: self.pane_mouse_position(&hit, mouse),

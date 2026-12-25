@@ -133,9 +133,20 @@ fn client_selection_uses_host_background_and_repaints_when_it_changes() {
 
 #[test]
 fn client_mouse_selection_highlights_and_copies_through_endpoint_extraction() {
+    check_drag_copy(false, KeyModifiers::empty());
+}
+
+#[test]
+fn shift_drag_copies_without_sending_mouse_input_to_reporting_pane() {
+    check_drag_copy(true, KeyModifiers::SHIFT);
+}
+
+fn check_drag_copy(mouse_reporting: bool, modifiers: KeyModifiers) {
     let mut state = ClientShellState::new(ClientShellConfig::from_config(&Config::default()));
     state.set_snapshot(Box::new(snapshot()));
-    state.set_pane_surface(surface());
+    let mut surface = surface();
+    surface.panes[0].mouse_reporting = mouse_reporting;
+    state.set_pane_surface(surface);
     state.compose(106, 20).expect("composed frame");
     let pane = state.hits.panes[0].clone();
 
@@ -143,8 +154,9 @@ fn client_mouse_selection_highlights_and_copies_through_endpoint_extraction() {
         kind: MouseEventKind::Down(MouseButton::Left),
         column: pane.inner_rect.x,
         row: pane.inner_rect.y,
-        modifiers: KeyModifiers::empty(),
+        modifiers,
     })]);
+    assert!(down.requests.is_empty());
     assert!(matches!(
         &down.actions[..],
         [ClientShellAction::Endpoint { request, .. }]
@@ -162,8 +174,9 @@ fn client_mouse_selection_highlights_and_copies_through_endpoint_extraction() {
         kind: MouseEventKind::Drag(MouseButton::Left),
         column: pane.inner_rect.x + 2,
         row: pane.inner_rect.y,
-        modifiers: KeyModifiers::empty(),
+        modifiers,
     })]);
+    assert!(drag.requests.is_empty());
     assert!(drag.repaint || state.selection_repaint_deadline.is_some());
     assert!(state
         .selection
@@ -184,6 +197,7 @@ fn client_mouse_selection_highlights_and_copies_through_endpoint_extraction() {
             row: pane.inner_rect.y,
             modifiers: KeyModifiers::empty(),
         })]);
+    assert!(release.requests.is_empty());
     assert!(state.selection.is_none());
     let [ClientShellAction::Endpoint { request, .. }] = &release.actions[..] else {
         panic!("selection release should request endpoint extraction");

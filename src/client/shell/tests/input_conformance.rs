@@ -928,6 +928,15 @@ fn run_mouse_conformance() -> Report {
                                 None => owned = true,
                             }
                         }
+                        if mods == ghostty::MOD_SHIFT
+                            && matches!(gesture_name, "click-left" | "drag-left")
+                        {
+                            assert!(
+                                actual.is_empty(),
+                                "{pane_name}: shift+{gesture_name} leaked {actual:?}"
+                            );
+                            owned = true;
+                        }
                         if owned {
                             tally.herdr_owned += 1;
                             report.owned.push(format!(
