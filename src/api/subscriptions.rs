@@ -71,14 +71,6 @@ struct PanePresentationSnapshot {
 }
 
 impl PanePresentationSnapshot {
-    fn from(pane: &crate::api::schema::PaneInfo) -> Self {
-        Self {
-            title: pane.title.clone(),
-            display_agent: pane.display_agent.clone(),
-            state_labels: pane.state_labels.clone(),
-        }
-    }
-
     fn from_event(
         title: &Option<String>,
         display_agent: &Option<String>,
@@ -208,20 +200,20 @@ impl ActiveSubscription {
                 agent_status,
             } => {
                 let last_sequence = event_hub.current_sequence();
-                let probe = pane_get(format!("{request_id}:sub:{index}:probe"), &pane_id, api_tx)?;
+                let probe = agent_status_snapshot(
+                    format!("{request_id}:sub:{index}:probe"),
+                    &pane_id,
+                    api_tx,
+                )?;
                 let last_status = probe.agent_status;
-                let last_presentation = PanePresentationSnapshot::from(&probe);
+                let last_presentation = PanePresentationSnapshot::from_event(
+                    &probe.title,
+                    &probe.display_agent,
+                    &probe.state_labels,
+                );
                 let initial_event = agent_status
                     .is_some_and(|wanted| wanted == probe.agent_status)
-                    .then_some(PaneAgentStatusChangedEvent {
-                        pane_id: probe.pane_id.clone(),
-                        workspace_id: probe.workspace_id,
-                        agent_status: probe.agent_status,
-                        agent: probe.agent,
-                        title: probe.title,
-                        display_agent: probe.display_agent,
-                        state_labels: probe.state_labels,
-                    });
+                    .then(|| probe.clone());
 
                 Ok(Self::AgentStatusChanged(Box::new(
                     ActiveAgentStatusChangedSubscription {
@@ -483,7 +475,7 @@ impl ActiveAgentStatusChangedSubscription {
         }
 
         let before_snapshot_sequence = self.last_sequence;
-        let pane = pane_get(
+        let pane = agent_status_snapshot(
             format!("{}:pane", self.request_prefix),
             &self.pane_id,
             api_tx,
@@ -503,10 +495,14 @@ impl ActiveAgentStatusChangedSubscription {
 
     fn event_from_snapshot(
         &mut self,
-        pane: crate::api::schema::PaneInfo,
+        pane: PaneAgentStatusChangedEvent,
     ) -> Option<SubscriptionEventEnvelope> {
         let current_status = pane.agent_status;
-        let current_presentation = PanePresentationSnapshot::from(&pane);
+        let current_presentation = PanePresentationSnapshot::from_event(
+            &pane.title,
+            &pane.display_agent,
+            &pane.state_labels,
+        );
         let previous_status = self.last_status.replace(current_status);
         let previous_presentation = self.last_presentation.replace(current_presentation.clone());
         let presentation_changed = previous_presentation
@@ -525,15 +521,7 @@ impl ActiveAgentStatusChangedSubscription {
 
         Some(SubscriptionEventEnvelope {
             event: SubscriptionEventKind::PaneAgentStatusChanged,
-            data: SubscriptionEventData::PaneAgentStatusChanged(PaneAgentStatusChangedEvent {
-                pane_id: pane.pane_id,
-                workspace_id: pane.workspace_id,
-                agent_status: current_status,
-                agent: pane.agent,
-                title: pane.title,
-                display_agent: pane.display_agent,
-                state_labels: pane.state_labels,
-            }),
+            data: SubscriptionEventData::PaneAgentStatusChanged(pane),
         })
     }
 }
@@ -617,6 +605,31 @@ fn pane_read(
             message: "failed to decode pane read result".into(),
         },
     })
+}
+
+fn agent_status_snapshot(
+    id: String,
+    pane_id: &str,
+    api_tx: &ApiRequestSender,
+) -> Result<PaneAgentStatusChangedEvent, ErrorResponse> {
+    let error = |message| ErrorResponse {
+        id: id.clone(),
+        error: ErrorBody {
+            code: "server_unavailable".into(),
+            message,
+        },
+    };
+    let (respond_to, response_rx) = std::sync::mpsc::channel();
+    api_tx
+        .send(crate::api::ServerRequest::AgentStatus {
+            id: id.clone(),
+            pane_id: pane_id.into(),
+            respond_to,
+        })
+        .map_err(|err| error(format!("failed to dispatch request: {err}")))?;
+    response_rx
+        .recv_timeout(APP_RESPONSE_TIMEOUT)
+        .map_err(|err| error(format!("request handling failed: {err}")))?
 }
 
 fn pane_get(
