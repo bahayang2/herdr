@@ -1,6 +1,13 @@
 //! Build identity helpers.
 
-pub const BASE_VERSION: &str = env!("CARGO_PKG_VERSION");
+// Update and plugin compatibility checks require a numeric upstream version.
+pub const BASE_VERSION: &str = concat!(
+    env!("CARGO_PKG_VERSION_MAJOR"),
+    ".",
+    env!("CARGO_PKG_VERSION_MINOR"),
+    ".",
+    env!("CARGO_PKG_VERSION_PATCH")
+);
 
 pub fn channel() -> &'static str {
     non_empty(option_env!("HERDR_BUILD_CHANNEL")).unwrap_or("stable")
@@ -12,7 +19,7 @@ pub fn build_id() -> Option<&'static str> {
 
 pub fn version() -> String {
     match channel() {
-        "stable" => BASE_VERSION.to_string(),
+        "stable" => env!("CARGO_PKG_VERSION").to_string(),
         channel => match build_id() {
             Some(build_id) => format!("{BASE_VERSION}-{channel}.{build_id}"),
             None => format!("{BASE_VERSION}-{channel}"),
