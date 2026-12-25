@@ -172,6 +172,14 @@ herdr agent read reviewer --source recent-unwrapped --lines 120
 
 If a wait fails or returns `blocked`, inspect `agent get` and `agent read` before deciding what input to send. A timeout or stalled response does not prove the prompt was never delivered; do not blindly submit it again. Use the pane surface only when raw terminal control is intentional.
 
+### Local profile launchers
+
+When the user requests `codex.sh`, `omo.sh`, `oc.sh`, `cc.sh` or `omp.sh`, run that wrapper with `herdr pane run <pane-id> <wrapper>` in an available shell, not `agent start` with a bare agent. Inspect the visible provider menu before sending keys. Select only an authorized profile; wait for the actual agent prompt before sending a task.
+
+On `0.9.5+baha.1`, the observed labels were `codex`, `agent` (OMO), `opencode`, `claude` and `omp`, respectively. Identify OMO by the returned pane ID and visible UI, not the generic label. A Claude folder trust prompt is a real decision, not a startup failure.
+
+After a live handoff, refresh `herdr pane list` before reusing a terminal ID. The pane and shell can survive with a new terminal ID. SSH clients may need to reconnect.
+
 ## Run an ordinary command in another pane
 
 Create a sibling pane with the same geometry rule, preserve the caller's working directory, and keep user focus unchanged:
